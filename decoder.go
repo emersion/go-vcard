@@ -196,11 +196,28 @@ func parseParamValues(s string) (values []string, more bool, tail string, err er
 		}
 	}
 
-	values = strings.Split(vs, ",")
+	values = splitUnescaped(vs, ',')
 	for i, value := range values {
 		values[i] = parseValue(value)
 	}
 	return
+}
+
+// splitUnescaped splits s around each instance of sep that is not preceded by
+// a backslash escape.
+func splitUnescaped(s string, sep byte) []string {
+	var parts []string
+	start := 0
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '\\':
+			i++ // skip the escaped character
+		case sep:
+			parts = append(parts, s[start:i])
+			start = i + 1
+		}
+	}
+	return append(parts, s[start:])
 }
 
 func parseQuoted(s string, quote byte) (value, tail string, err error) {
