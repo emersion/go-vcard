@@ -1,6 +1,7 @@
 package vcard
 
 import (
+	"bytes"
 	"reflect"
 	"strings"
 	"testing"
@@ -174,5 +175,27 @@ func TestParseLine_escaped(t *testing.T) {
 		t.Fatal("Expected no error while parsing line, got:", err)
 	} else if key != expectedKey || field.Value != expectedValue {
 		t.Errorf("parseLine(%q): expected (%q, %q), got (%q, %q)", l, expectedKey, expectedValue, key, field.Value)
+	}
+}
+
+func TestDecoder_paramValueEscapedComma(t *testing.T) {
+	card := Card{
+		FieldVersion: []*Field{{Value: "4.0"}},
+		FieldFormattedName: []*Field{{
+			Value:  "Test",
+			Params: Params{"X-NOTE": []string{"a,b", `c\d`, "e"}},
+		}},
+	}
+
+	var buf bytes.Buffer
+	if err := NewEncoder(&buf).Encode(card); err != nil {
+		t.Fatalf("Encode() = %v", err)
+	}
+	got, err := NewDecoder(&buf).Decode()
+	if err != nil {
+		t.Fatalf("Decode() = %v", err)
+	}
+	if !reflect.DeepEqual(got, card) {
+		t.Errorf("round trip mismatch:\ngot  %#v\nwant %#v", got.Get(FieldFormattedName), card.Get(FieldFormattedName))
 	}
 }
